@@ -40,6 +40,8 @@ If you use antivirus or third-party security software, it may incorrectly flag t
 
 Finally, authenticate with your Last.fm account using the menu entry:
 
-**Playback → Last.fm**
+**Playback → Last.fm → Authenticate**
+
+[Last.fm Authentication Guide](https://github.com/zfoxer/foo_scrobbler_mac/wiki/LFM_Auth).
 
 You are now ready to start scrobbling.
