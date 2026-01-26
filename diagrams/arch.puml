@@ -1,0 +1,74 @@
+@startuml
+title Foo Scrobbler for Mac - Architecture (Component View)
+
+' Clean, engineer-friendly styling
+skinparam shadowing false
+skinparam componentStyle rectangle
+skinparam roundcorner 6
+skinparam defaultFontName Helvetica
+skinparam defaultFontSize 12
+
+' Visual separation: host vs component
+skinparam package<<host>> {
+  BackgroundColor #F2F2F2
+  BorderColor #BDBDBD
+  FontColor #333333
+}
+skinparam package<<component>> {
+  BackgroundColor #FFFFFF
+  BorderColor #4A4A4A
+  FontColor #111111
+}
+
+skinparam component {
+  BackgroundColor #FFFFFF
+  BorderColor #4A4A4A
+  FontColor #111111
+}
+
+package "foobar2000 host process" <<host>> {
+  [Playback Callbacks] as FBCB
+  [Main Menu\nPlayback → Last.fm] as FBMenu
+  [Advanced Preferences\nTools → Foo Scrobbler] as FBPrefs
+}
+
+package "Foo Scrobbler component" <<component>> {
+  [LastfmCore] as Core
+  [LastfmTracker] as Tracker
+  [LastfmScrobbler] as Scrobbler
+  [LastfmQueue\n(persistent cache)] as Queue
+  [LastfmWorker\n(background thread)] as Worker
+  [LastfmClient] as Client
+  [LastfmAuthenticator] as Auth
+  [Lastfm UI / State\n(auth + suspend + prefs)] as UI
+}
+
+package "External Service" <<host>> {
+  [Last.fm Web API] as Web
+}
+
+' Host -> component interactions
+FBCB --> Tracker : playback events\n(track/pause/resume/stop/time)
+FBMenu --> Core : Authenticate / Suspend / Resume
+FBPrefs --> UI : read/write prefs
+
+' Internal component wiring
+Core --> Scrobbler : owns + lifecycle
+Core --> Auth : auth flow
+Core --> UI : state accessors
+
+Tracker --> Scrobbler : onNowPlaying()\nsubmitScrobble()
+Tracker --> UI : prefs + gating\n(suspend/library/NP)
+
+Scrobbler --> Queue : enqueue eligible scrobbles
+Scrobbler --> Worker : postDrain()\npostNowPlaying()
+
+Worker --> Queue : drain cached items\ncooldown + backoff
+Worker --> Client : submit + nowplaying
+
+Auth --> Client : session management\n(api signing, token/session)
+Client --> Web : HTTP requests
+
+Queue --> UI : persisted state\n(budgets/counters)
+
+@enduml

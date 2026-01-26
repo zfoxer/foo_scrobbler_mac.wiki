@@ -1,0 +1,53 @@
+@startuml
+title Foo Scrobbler - Scrobble Flow (Sequence)
+
+skinparam shadowing false
+autonumber
+
+actor User
+participant "foobar2000\nPlayback" as FB
+participant "LastfmTracker" as Tracker
+participant "LastfmScrobbler" as Scrobbler
+participant "LastfmQueue\n(persistent)" as Queue
+participant "LastfmWorker\n(thread)" as Worker
+participant "LastfmClient" as Client
+participant "Last.fm Web API" as Web
+
+== Track starts ==
+User -> FB : Play track
+FB -> Tracker : on_playback_new_track(track)
+Tracker -> Scrobbler : retryAsync() (drain opportunity)
+
+== Playback time accumulates ==
+loop time updates
+  FB -> Tracker : on_playback_time(t)
+  Tracker -> Tracker : update effective listened time\n(respects suspend/pause)
+end
+
+== Eligibility ==
+Tracker -> Tracker : verify mandatory tags\nartist + title
+Tracker -> Tracker : duration >= 30s
+Tracker -> Tracker : threshold = min(duration*0.5, 240s)
+
+alt threshold reached
+  Tracker -> Scrobbler : submitScrobble(trackInfo)
+  Scrobbler -> Queue : enqueue(trackInfo)
+  Scrobbler -> Worker : postDrain()
+  Worker -> Queue : pop next cached item
+  Worker -> Client : submit scrobble
+  Client -> Web : track.scrobble
+  alt success
+    Web --> Client : OK
+    Client --> Worker : success
+    Worker -> Queue : remove cached item
+  else transient failure
+    Web --> Client : error/timeout
+    Client --> Worker : failure
+    Worker -> Queue : keep item
+    Worker -> Worker : schedule backoff / cooldown
+  end
+else track ends early
+  Tracker -> Tracker : discard (never queued)
+end
+
+@enduml

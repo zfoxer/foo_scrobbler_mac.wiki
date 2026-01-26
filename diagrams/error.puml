@@ -1,0 +1,38 @@
+@startuml
+title Foo Scrobbler - Error Handling (Invalid Session + Network Failure)
+
+skinparam shadowing false
+autonumber
+
+participant "LastfmWorker\n(thread)" as Worker
+participant "LastfmClient" as Client
+participant "Last.fm Web API" as Web
+participant "LastfmQueue\n(persistent)" as Queue
+participant "LastfmScrobbler" as Scrobbler
+participant "Main Thread\n(UI)" as Main
+participant "Lastfm UI/State" as UI
+
+== Transient network failure ==
+Worker -> Queue : drain next cached scrobble
+Worker -> Client : submit scrobble
+Client -> Web : track.scrobble
+Web --> Client : timeout / transport error
+Client --> Worker : failure
+Worker -> Queue : keep scrobble cached
+Worker -> Worker : linear backoff\n(cap 1 hour)
+Worker -> Worker : stop drain cycle (no storm)
+
+== Invalid / revoked session ==
+Worker -> Queue : drain next cached scrobble
+Worker -> Client : submit scrobble
+Client -> Web : track.scrobble
+Web --> Client : INVALID_SESSION
+Client --> Worker : invalid session detected
+Worker -> Scrobbler : notify invalid session callback
+Scrobbler -> Worker : postInvalidSession()\n(block side-effects immediately)
+Scrobbler -> Main : dispatch UI action (main thread)
+Main -> UI : clearAuthentication()
+Main -> UI : show message\n"Please authenticate again"
+Worker -> Queue : stop draining until auth recovered
+
+@enduml
