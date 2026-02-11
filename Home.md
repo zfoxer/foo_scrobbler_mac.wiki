@@ -51,7 +51,7 @@ Default values:
 ### Cache and Drain Defaults
 
 - Cache draining is enabled by default
-- Drain cooldown: **360 seconds** (disabled when cache size is less than **100**)
+- Drain cooldown: **360 seconds** (disabled when cache size is less than **50**)
 - Dispatch batch size: **10**
 - Linear retry backoff with a **maximum delay of 1 hour**
 - Default daily submission budget: **2600 scrobbles**
