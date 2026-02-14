@@ -43,10 +43,10 @@ Preferences are exposed under:
 **Preferences → Advanced → Tools → Foo Scrobbler**
 
 Default values:
-- **Disable Now Playing updates:** off
-- **Submit only tracks from Media Library:** off
-- **Console log level:** Basic
-- **Dynamic sources:** NP & Scrobbling
+- **Disable Now Playing updates:** `off`
+- **Submit only tracks from Media Library:** `off`
+- **Console log level:** `Basic`
+- **Dynamic sources:** `NP & Scrobbling`
 
 ### Cache and Drain Defaults
 
@@ -97,7 +97,7 @@ A track is considered for scrobbling only if all of the following conditions are
 - Playback progresses past the computed eligibility threshold
 - Scrobbling is enabled and the component is in an active runtime state
 
-The eligibility threshold is computed as: *threshold = min(trackDuration × 0.5, 240 seconds)*
+The eligibility threshold is computed as: *`threshold = min(trackDuration × 0.5, 240 seconds)`*
 
 Playback time is measured using real elapsed playback time.
 
@@ -139,21 +139,31 @@ This filtering is applied early and prevents further processing for excluded tra
 
 ### Tag Handling Behaviour
 
-Foo Scrobbler treats track tags strictly as input data, not something to be corrected, normalized, or inferred.
+Foo Scrobbler treats track tags strictly as input data. It does not rewrite, normalize, split, merge, or infer metadata.
 
-Mandatory tags:
-- Artist
-- Title
+The following fields are required:
 
-If either mandatory tag is missing or invalid, the track is ignored entirely.
+- **Artist**
+- **Title**
 
-Optional metadata is included when available but does not affect eligibility.
+If either is missing or invalid after validation, the track is ignored and not submitted.
 
-Before use, tag values are validated for basic integrity. Tags containing malformed data, invalid UTF sequences, or non-textual garbage are rejected rather than coerced or repaired. This prevents corrupted metadata from being submitted or cached.
+Each core field can be mapped to alternative tag sources:
 
-Once a track becomes eligible, its captured metadata and duration are treated as immutable. This guarantees that cached retries submit the same data regardless of later tag edits or file changes.
+- **Artist source**: `ARTIST`, `ALBUM ARTIST`, `PERFORMER`, `COMPOSER`, `CONDUCTOR`
+- **Album Artist source**: `ALBUM ARTIST`, `ARTIST`, `PERFORMER`, `COMPOSER`, `CONDUCTOR`
+- **Title source**: `TITLE`, `WORK`, `MOVEMENT`, `PART`, `SUBTITLE`
+- **Album source**: `ALBUM`, `RELEASE`, `WORK`, `ALBUMTITLE`, `DISCNAME`
 
-Foo Scrobbler does not rewrite tags, normalize capitalization, split or merge fields, or attempt to guess missing values. Metadata is passed through exactly as provided by foobar2000 when it is valid.
+If a selected source is empty, an optional fallback can restore `ARTIST` or `ALBUM` as appropriate.
+
+An optional rule allows treating **"Various Artists"** (Album Artist only) as empty, enabling cleaner submissions for compilation releases.
+
+Before use, tag values are trimmed and validated. Empty values, placeholder text (e.g. "unknown"), malformed data, or non-textual garbage are rejected. Metadata is never repaired or guessed.
+
+Once a track becomes eligible, its captured metadata and duration are treated as immutable. Cached retries always submit the originally captured values, even if tags are edited later.
+
+Foo Scrobbler passes validated metadata exactly as provided by foobar2000.
 
 ### Menu Commands
 
@@ -224,7 +234,7 @@ Unexpected termination does not corrupt cached data or cause duplicate submissio
 
 ---
 
-## Abstract Modular Design
+## Abstract - Modular Design
 
 ![Foo Scrobbler Architecture](diagrams/arch.svg)
 
