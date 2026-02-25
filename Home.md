@@ -323,6 +323,16 @@ Transient network failures such as connection errors, timeouts, or unreachable h
 
 Playback tracking continues uninterrupted while network activity is paused.
 
+### Unclassified API responses (bounded retry, then discard)
+
+- Some Last.fm responses contain valid JSON and an API error code that is not mapped to a specific handling category (anything other than the known handled cases like invalid session and selected temporary conditions); these are treated as “unclassified” results (internally treated as `OTHER_ERROR`).
+- For cached scrobbles, retries follow the normal backoff policy, but are bounded by a small fixed ceiling:
+  - The queue entry is discarded after 5 consecutive unclassified responses for that same scrobble.
+  - This prevents endless retry loops when Last.fm repeatedly returns the same unclassified response, or when API changes / undocumented conditions are encountered.
+- If a later attempt returns a temporary or transport-level failure, the “unclassified” streak is reset (so transient network issues do not push an entry toward discard).
+- Applies to persistently queued scrobbles only; Now Playing remains best-effort and non-persistent.
+- Logs indicate discard after repeated unclassified responses, including the counter.
+
 ### Backoff and Retry Discipline
 
 Retries are bounded, state-driven, and rate-aware.
@@ -330,6 +340,7 @@ Retries are bounded, state-driven, and rate-aware.
 - Retry attempts use linear backoff with an upper time cap
 - Only one submission attempt is active at a time
 - Failures immediately pause further drain activity
+- Retries are additionally bounded when Last.fm repeatedly returns unclassified API responses for a specific queued scrobble.
 
 There are no aggressive retry loops, retry storms, or parallel submission attempts.
 
