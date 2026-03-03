@@ -43,12 +43,20 @@ Preferences are exposed under:
 **Preferences → Advanced → Tools → Foo Scrobbler**
 
 Default values:
-- **Disable Now Playing updates:** `off`
-- **Submit only tracks from Media Library:** `off`
+- **Disable Now Playing updates:** `Off`
+- **Submit only tracks from Media Library:** `Off`
 - **Console log level:** `Basic`
 - **Dynamic sources:** `NP & Scrobbling`
+- **Exclude artists (text or regex; ';' separated):** *`Empty`*
+- **Exclude titles (text or regex; ';' separated):** *`Empty`*
+- **Artist source:** `ARTIST`
+- **Album Artist source:** `ALBUM ARTIST`
+- **Title source:** `TITLE`
+- **Album source:** `ALBUM`
+- **If selected Artist or Album source is empty, fall back to ARTIST / ALBUM:** `On`  
+- **Treat "Various Artists" as empty (Album Artist only):** `Off`
 
-### Cache and Drain Defaults
+### Cache and Drain Constants
 
 - Cache draining is enabled by default
 - Drain cooldown: **360 seconds** (disabled when cache size is less than **50**)
@@ -81,6 +89,25 @@ These values are applied consistently to all tracks and are not affected by user
 ## Main Functionality
 
 Foo Scrobbler provides Last.fm scrobbling for foobar2000 on macOS using a strictly event-driven and state-aware design. All behaviour is derived from playback events, explicit user actions, and well-defined runtime states. There is no background polling and no autonomous activity.
+
+### Menu Commands
+
+Foo Scrobbler integrates into the foobar2000 menu under:
+
+**Playback → Last.fm**
+
+Menu entries are state-aware and appear only when applicable.
+
+- **Authenticate**  
+  Initiates or completes the Last.fm authentication process. The command is hidden once authentication is valid.
+
+- **Suspend Scrobbling**  
+  Immediately disables all Now Playing updates and scrobble submission without clearing cached data.
+
+- **Resume Scrobbling**  
+  Appears only when scrobbling is suspended. Restores normal operation and allows cached scrobbles to be submitted according to internal rules.
+
+Menu commands are non-blocking and never perform synchronous network operations.
 
 ### Playback Integration
 
@@ -165,24 +192,93 @@ Once a track becomes eligible, its captured metadata and duration are treated as
 
 Foo Scrobbler passes validated metadata exactly as provided by foobar2000.
 
-### Menu Commands
+### Text and Regex Exclusion Filters (Advanced)
 
-Foo Scrobbler integrates into the foobar2000 menu under:
+Foo Scrobbler can exclude tracks from **Now Playing** and **scrobbling** using filters:
 
-**Playback → Last.fm**
+**Preferences → Advanced → Tools → Foo Scrobbler → Scrobbling**
+- **Exclude artists (text or regex; ';' separated)**
+- **Exclude titles (text or regex; ';' separated)**
 
-Menu entries are state-aware and appear only when applicable.
+If **either** filter matches, the track is skipped. Max patterns total per field (Artist or Title): **32**. That’s the combined count of plain substrings + regex entries in that one Advanced pref. Anything beyond **32** ;-separated entries is ignored. Also each entry is capped at **256** characters.
 
-- **Authenticate**  
-  Initiates or completes the Last.fm authentication process. The command is hidden once authentication is valid.
+#### Syntax
+- Entries are **semicolon-separated**.
+- **Plain text** entries match as **substrings**.
+- Entries that contain regex metacharacters are treated as **regular expressions**. Matching uses a regex “search” (it can match anywhere unless you use `^...$`).
+- Regex entries use std::regex with the ECMAScript grammar and are matched with std::regex_search.
+- Case-insensitive filter application.  
 
-- **Suspend Scrobbling**  
-  Immediately disables all Now Playing updates and scrobble submission without clearing cached data.
+#### Artist filter examples
 
-- **Resume Scrobbling**  
-  Appears only when scrobbling is suspended. Restores normal operation and allows cached scrobbles to be submitted according to internal rules.
+Exclude artists containing either word:
+```text
+karaoke; tribute
+```
 
-Menu commands are non-blocking and never perform synchronous network operations.
+Exclude artists that contain **both** words (any order):
+```text
+(Smith.*Wes)|(Wes.*Smith)
+```
+
+Exclude artists that include common collaboration markers:
+```text
+\b(feat\.?|ft\.?|featuring|with)\b
+```
+
+Exclude exact artist names (list-style exact match):
+```text
+^(Miles Davis|John Coltrane|Bill Evans|Herbie Hancock)$
+```
+
+Exclude artists that look like “Various Artists” variants:
+```text
+^(Various Artists|V\.A\.|VA|Various)$
+```
+
+#### Title filter examples
+
+Exclude titles containing any of these:
+```text
+live; demo
+```
+
+Exclude titles containing “remaster” / “remastered” / “mix” / “edit”:
+```text
+\b(remaster(ed)?|mix|edit|version)\b
+```
+
+Exclude titles that end with bracketed tags like “(Live)” or “[Radio Edit]”:
+```text
+(\([^)]*\)|\[[^\]]*\])\s*$
+```
+
+Exclude titles that contain a year tag in parentheses, like “(2011 Remastered)”:
+```text
+\(\s*(19|20)\d{2}[^)]*\)
+```
+
+Exclude titles that start with “Intro” or “Interlude”:
+```text
+^(intro|interlude)\b
+```
+
+#### Need help writing a regex pattern?
+If you don’t know regex, ask any chatbot to generate a pattern.
+
+Copy/paste one prompt similar to these:
+
+**For Artist:**
+> Write only the raw ECMAScript regex pattern (no leading/trailing /, no flags).  
+> Match an artist string if it contains the whole word `feat`, `ft`, `featuring`, or `with`.  
+> Paste only the pattern text (no `/.../` delimiters or flags). Output ONLY the pattern.
+
+**For Title:**
+> Write only the raw ECMAScript regex pattern (no surrounding /.../ and no flags).  
+> The pattern must match track titles that end with a tag enclosed in either parentheses (...) or square brackets [...], e.g., (Live) or [Radio Edit].  
+> Output only the pattern text, preserve backslashes exactly, and wrap the output in a code block.  
+
+Invalid regex entries are ignored and reported in the console log. Notice that bots not always deliver, at least for now.
 
 ---
 
@@ -236,9 +332,9 @@ Unexpected termination does not corrupt cached data or cause duplicate submissio
 
 ## Abstract - Modular Design
 
-![Foo Scrobbler Architecture](diagrams/arch.svg)
-
 Foo Scrobbler is built from a small number of clearly separated parts, each responsible for one job only. This keeps behavior predictable and makes problems easier to isolate and recover from when something goes wrong.
+
+![Foo Scrobbler Architecture](diagrams/arch.svg)
 
 Rather than acting as a single monolithic system, the component behaves as a set of cooperating pieces with clear boundaries between playback tracking, user interaction, network communication, and data storage.
 
@@ -292,10 +388,10 @@ There are no hidden mode switches or timer-based behaviour.
 
 ## Network Error Handling
 
-![Foo Scrobbler Network Errors](diagrams/error.svg)
-
 Network interaction is treated as an unreliable external dependency.  
 Failures are expected, classified, and handled explicitly without affecting playback, UI responsiveness, or internal state consistency.
+
+![Foo Scrobbler Network Errors](diagrams/error.svg)
 
 Network errors never alter playback tracking, timing, or eligibility logic.
 
