@@ -194,9 +194,9 @@ Foo Scrobbler passes validated metadata exactly as provided by foobar2000.
 
 ### Text and Regex Exclusion Filters (Advanced)
 
-Foo Scrobbler can exclude tracks from **Now Playing** and **scrobbling** using filters:
+Foo Scrobbler can exclude tracks from **Now Playing** and **scrobbling** using filters. In preferences:
 
-**Preferences → Advanced → Tools → Foo Scrobbler → Scrobbling**
+**Advanced → Tools → Foo Scrobbler → Scrobbling**
 - **Exclude artists (text or regex; ';' separated)**
 - **Exclude titles (text or regex; ';' separated)**
 
