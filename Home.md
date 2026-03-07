@@ -64,9 +64,7 @@ Default values:
 - Linear retry backoff with a **maximum delay of 1 hour**
 - Default daily submission budget: **2600 scrobbles**
 
----
-
-## Eligibility Constants
+### Eligibility Constants
 
 Scrobble eligibility is governed by fixed, non-configurable rule constants:
 
