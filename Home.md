@@ -42,19 +42,24 @@ Preferences are exposed under:
 
 **Preferences → Advanced → Tools → Foo Scrobbler**
 
+Sections appear in this order:
+1. **Console info**
+2. **Dynamic sources**
+3. **Tag formatting**
+4. **Scrobbling**
+
 Default values:
-- **Disable Now Playing updates:** `Off`
-- **Submit only tracks from Media Library:** `Off`
 - **Console log level:** `Basic`
 - **Dynamic sources:** `NP & Scrobbling`
+- **Artist (Title Formatting):** `[%ARTIST%]`
+- **Album Artist (Title Formatting):** `[%ALBUM ARTIST%]`
+- **Title (Title Formatting):** `[%TITLE%]`
+- **Album (Title Formatting):** `[%ALBUM%]`
+- **Treat "Various Artists" as empty (Album Artist only):** `Off`
+- **Disable Now Playing updates:** `Off`
+- **Only scrobble from media library:** `Off`
 - **Exclude artists (text or regex; ';' separated):** *`Empty`*
 - **Exclude titles (text or regex; ';' separated):** *`Empty`*
-- **Artist source:** `ARTIST`
-- **Album Artist source:** `ALBUM ARTIST`
-- **Title source:** `TITLE`
-- **Album source:** `ALBUM`
-- **If selected Artist or Album source is empty, fall back to ARTIST / ALBUM:** `On`  
-- **Treat "Various Artists" as empty (Album Artist only):** `Off`
 
 ### Cache and Drain Constants
 
@@ -162,33 +167,57 @@ Tracks outside the Media Library:
 
 This filtering is applied early and prevents further processing for excluded tracks.
 
-### Tag Handling Behaviour
+### Tag Formatting and Metadata Handling
 
-Foo Scrobbler treats track tags strictly as input data. It does not rewrite, normalize, split, merge, or infer metadata.
+Foo Scrobbler treats track tags strictly as input data.
+
+It does not rewrite file tags, normalize library metadata, or persist any metadata changes back to the media library. Metadata is evaluated only for scrobbling decisions and submission payload construction.
 
 The following fields are required:
 
 - **Artist**
 - **Title**
 
-If either is missing or invalid after validation, the track is ignored and not submitted.
+If either is missing or invalid after evaluation and validation, the track is ignored and not submitted.
 
-Each core field can be mapped to alternative tag sources:
+Core metadata is defined through **foobar2000 Title Formatting** expressions in Advanced Preferences:
 
-- **Artist source**: `ARTIST`, `ALBUM ARTIST`, `PERFORMER`, `COMPOSER`, `CONDUCTOR`
-- **Album Artist source**: `ALBUM ARTIST`, `ARTIST`, `PERFORMER`, `COMPOSER`, `CONDUCTOR`
-- **Title source**: `TITLE`, `WORK`, `MOVEMENT`, `PART`, `SUBTITLE`
-- **Album source**: `ALBUM`, `RELEASE`, `WORK`, `ALBUMTITLE`, `DISCNAME`
+**Advanced → Tools → Foo Scrobbler → Tag Formatting**
 
-If a selected source is empty, an optional fallback can restore `ARTIST` or `ALBUM` as appropriate.
+Available fields:
 
-An optional rule allows treating **"Various Artists"** (Album Artist only) as empty, enabling cleaner submissions for compilation releases.
+- **Artist (Title Formatting)**
+- **Album Artist (Title Formatting)**
+- **Title (Title Formatting)**
+- **Album (Title Formatting)**
 
-Before use, tag values are trimmed and validated. Empty values, placeholder text (e.g. "unknown"), malformed data, or non-textual garbage are rejected. Metadata is never repaired or guessed.
+Default expressions:
 
-Once a track becomes eligible, its captured metadata and duration are treated as immutable. Cached retries always submit the originally captured values, even if tags are edited later.
+    [%ARTIST%]
+    [%ALBUM ARTIST%]
+    [%TITLE%]
+    [%ALBUM%]
 
-Foo Scrobbler passes validated metadata exactly as provided by foobar2000.
+This allows users to:
+- read standard tags directly
+- reference alternative tags
+- build fallbacks
+- use conditional logic
+- trim or transform values using foobar2000 Title Formatting syntax
+
+Examples:
+
+    [%CONDUCTOR%]
+    [$if2(%ALBUM ARTIST%,%ARTIST%)]
+    [$trim(%TITLE%)]
+
+After evaluation, values are trimmed and validated. Empty values, placeholder text such as `unknown`, and whitespace-only results are rejected.
+
+An optional rule allows treating **"Various Artists"** as empty for **Album Artist** handling. This is particularly useful for compilation releases and also affects Artist fallback behaviour when the Artist expression resolves through Album Artist.
+
+For local tracks, metadata can be refreshed while playback is active when needed. Before final scrobble submission, metadata is re-evaluated from the current track state so the queued submission reflects the latest valid Title Formatting result available at submit time.
+
+Foo Scrobbler submits validated metadata exactly as evaluated by foobar2000 Title Formatting.
 
 ### Text and Regex Exclusion Filters (Advanced)
 
