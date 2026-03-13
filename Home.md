@@ -28,7 +28,7 @@ Design priorities are deliberately conservative, with a strong emphasis on light
 
 All network activity is bounded, state-driven, and recoverable. Internal state is persistent, ensuring that pending scrobbles survive crashes, restarts, or forced termination without duplication or loss.
 
-When disabled or suspended, the component becomes effectively inert.
+When disabled or suspended, the component performs no Now Playing updates or scrobble submissions, while preserving internal state and cached data.
 
 This project targets users who prefer a predictable, inspectable scrobbling implementation that behaves as a stable subsystem of foobar2000 rather than an autonomous background agent.
 
@@ -136,7 +136,7 @@ If the threshold is reached while submission is temporarily blocked, eligibility
 
 Scrobble submission is persistent and stateful. If a scrobble cannot be submitted immediately due to temporary conditions, it is cached locally and submitted later when conditions allow. Successfully submitted scrobbles are never duplicated.
 
-For dynamic sources like radio stations, the eligibility threshold is 30 seconds of effective listening time. These scrobbles are never persistently queued, but are temporarily cached locally to be submitted during the first available slot (stream song change, stop, or start).
+For dynamic sources like radio stations, the eligibility threshold is 30 seconds of effective listening time. These scrobbles are never persistently queued, but are temporarily cached locally to be submitted during the first available slot (stream song change, stop, or start). Dynamic sources are a special-case eligibility path and do not use the standard *`min(duration × 0.5, 240)`* rule.
 
 ### Now Playing Behaviour
 
@@ -209,9 +209,11 @@ Examples:
 
     [%CONDUCTOR%]
     [$if2(%ALBUM ARTIST%,%ARTIST%)]
-    [$trim(%TITLE%)]
+    [$if3(%ORIGINAL ARTIST%,%ARTIST%,%ALBUM ARTIST%)]
+    [$replace(%TITLE%,_, )]
+    [$replace($trim(%TITLE%),LIVE,Live)]
 
-After evaluation, values are trimmed and validated. Empty values, placeholder text such as `unknown`, and whitespace-only results are rejected.
+These examples show common Title Formatting uses: optional fields, fallback to alternative tags, multi-step fallback, simple text cleanup, and basic value normalization before validation. After evaluation, values are trimmed and validated. Empty values, placeholder text such as `unknown`, and whitespace-only results are rejected.
 
 An optional rule allows treating **"Various Artists"** as empty for **Album Artist** handling. This is particularly useful for compilation releases and also affects Artist fallback behaviour when the Artist expression resolves through Album Artist.
 
@@ -305,7 +307,7 @@ Copy/paste one prompt similar to these:
 > The pattern must match track titles that end with a tag enclosed in either parentheses (...) or square brackets [...], e.g., (Live) or [Radio Edit].  
 > Output only the pattern text, preserve backslashes exactly, and wrap the output in a code block.  
 
-Invalid regex entries are ignored and reported in the console log. Notice that bots not always deliver, at least for now.
+Invalid regex entries are ignored and reported in the console log. Regex generators can be helpful, but generated patterns should be reviewed before use.
 
 ---
 
@@ -386,7 +388,7 @@ Information moves through the component in a single, well-defined direction:
 1. Playback events update internal tracking state
 2. Tracks that become eligible are recorded as submission entries
 3. These entries are submitted to Last.fm
-4. Local storage is updated only after successful submission
+4. Local storage is updated when pending scrobbles are cached and again after successful submission to remove or reconcile stored entries
 
 Network or storage state never feeds back into playback behavior.
 
@@ -409,7 +411,7 @@ State transitions occur only in response to:
 - User commands
 - Explicit network responses
 
-There are no hidden mode switches or timer-based behaviour.
+There are no hidden behavioural modes, and no timer-driven playback logic. Time-based scheduling is used only for bounded retry and cache-drain control.
 
 ---
 
