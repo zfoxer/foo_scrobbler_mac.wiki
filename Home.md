@@ -44,13 +44,12 @@ Preferences are exposed under:
 
 Sections appear in this order:
 1. **Console info**
-2. **Dynamic sources**
-3. **Tag formatting**
-4. **Scrobbling**
+2. **Tag formatting**
+3. **Scrobbling**
+4. **Dynamic sources**
 
 Default values:
 - **Console log level:** `Basic`
-- **Dynamic sources:** `NP & Scrobbling`
 - **Artist (Title Formatting):** `[%ARTIST%]`
 - **Album Artist (Title Formatting):** `[%ALBUM ARTIST%]`
 - **Title (Title Formatting):** `[%TITLE%]`
@@ -60,6 +59,7 @@ Default values:
 - **Only scrobble from media library:** `Off`
 - **Exclude artists (text or regex; ';' separated):** *`Empty`*
 - **Exclude titles (text or regex; ';' separated):** *`Empty`*
+- **Dynamic sources:** `NP & Scrobbling`
 
 ### Cache and Drain Constants
 
