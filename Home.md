@@ -448,7 +448,11 @@ Transient network failures such as connection errors, timeouts, or unreachable h
 - The affected scrobble remains cached
 - No further submissions are attempted in the same cycle
 
-Playback tracking continues uninterrupted while network activity is paused.
+Playback tracking continues uninterrupted while network activity is paused. 
+
+If Last.fm returns **error 29** (rate limit exceeded), Foo Scrobbler enters a **queue cooldown** state. During this period, cached scrobbles are retained but submission is temporarily throttled to reduce repeated failures and avoid aggressive retry behaviour. Once the cooldown window expires, submission may resume on the next eligible drain opportunity.
+
+This behaviour affects only outbound submission. It does not interrupt playback observation, eligibility tracking, or local cache preservation.
 
 ### Unclassified API responses (bounded retry, then discard)
 
