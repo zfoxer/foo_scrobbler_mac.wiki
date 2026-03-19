@@ -221,6 +221,8 @@ For local tracks, metadata can be refreshed while playback is active when needed
 
 Foo Scrobbler submits validated metadata exactly as evaluated by foobar2000 Title Formatting.
 
+Foo Scrobbler supports optional submission of **MusicBrainz Track ID** with scrobbles. If the track metadata contains the tag **`musicbrainz_trackid`** (case variants such as **`MUSICBRAINZ_TRACKID`** are also accepted), its value is included in the Last.fm submission payload. It is not mandatory, does not influence scrobble eligibility, and is silently omitted when absent or empty. As with the other evaluated submission fields, the value is taken from the current track metadata at submit time and is never written back to file tags or the media library.
+
 ### Text and Regex Exclusion Filters (Advanced)
 
 Foo Scrobbler can exclude tracks from **Now Playing** and **scrobbling** using filters. In preferences:
