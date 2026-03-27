@@ -212,8 +212,9 @@ Examples:
     [$if3(%ORIGINAL ARTIST%,%ARTIST%,%ALBUM ARTIST%)]
     [$replace(%TITLE%,_, )]
     [$replace($trim(%TITLE%),LIVE,Live)]
+    $if($trim($replace(%TITLE%,' (Edit)',)),$trim($replace(%TITLE%,' (Edit)',)),%TITLE%)
 
-These examples show common Title Formatting uses: optional fields, fallback to alternative tags, multi-step fallback, simple text cleanup, and basic value normalization before validation. After evaluation, values are trimmed and validated. Empty values, placeholder text such as `unknown`, and whitespace-only results are rejected.
+These examples show common Title Formatting uses: optional fields, fallback to alternative tags, multi-step fallback chains, simple text cleanup, basic value normalization before validation, and selective suffix removal. After evaluation, values are trimmed and validated. Empty values, placeholder text such as `unknown`, and whitespace-only results are rejected.
 
 An optional rule allows treating **"Various Artists"** as empty for **Album Artist** handling. This is particularly useful for compilation releases and also affects Artist fallback behaviour when the Artist expression resolves through Album Artist.
 
