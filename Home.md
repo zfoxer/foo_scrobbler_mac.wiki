@@ -59,13 +59,15 @@ Default values:
 - **Only scrobble from media library:** `Off`
 - **Exclude artists (text or regex; ';' separated):** *`Empty`*
 - **Exclude titles (text or regex; ';' separated):** *`Empty`*
+- **Exclude albums (text or regex; ';' separated):** *`Empty`*
+- **Exclude by Title Formatting (reject if output is non-empty):** *`Empty`*
 - **Dynamic sources:** `NP & Scrobbling`
 
 ### Cache and Drain Constants
 
 - Cache draining is enabled by default
 - Drain cooldown: **360 seconds** (disabled when cache size is less than **50**)
-- Dispatch batch size: **10**
+- Scrobble batch size: up to **50** per Last.fm `track.scrobble` request
 - Linear retry backoff with a **maximum delay of 1 hour**
 - Default daily submission budget: **2600 scrobbles**
 
@@ -126,17 +128,21 @@ A track is considered for scrobbling only if all of the following conditions are
 - Track duration is known and at least 30 seconds
 - Playback progresses past the computed eligibility threshold
 - Scrobbling is enabled and the component is in an active runtime state
+- The track is not disabled by the optional `FOO_SCROBBLER` tag
 
-The eligibility threshold is computed as: *`threshold = min(trackDuration × 0.5, 240 seconds)`*
+For local tracks, `FOO_SCROBBLER` can be used as a per-track override. Values such as `false`, `0`, `no`, or `off` suppress both scrobbling and Now Playing updates for that track; missing or unrecognized values are treated as allowed. While disabled this way, listening time does not count toward scrobble eligibility. The eligibility threshold is computed as:   
 
-Playback time is measured using real elapsed playback time.
+*`threshold = min(trackDuration × 0.5, 240 seconds)`*
 
-If playback ends before the threshold is reached, the track is discarded and never queued.  
+Playback time is measured using real elapsed playback time. If playback ends before the threshold is reached, the track is discarded and never queued.  
+
 If the threshold is reached while submission is temporarily blocked, eligibility is remembered and resolved at the next natural playback boundary.
 
 Scrobble submission is persistent and stateful. If a scrobble cannot be submitted immediately due to temporary conditions, it is cached locally and submitted later when conditions allow. Successfully submitted scrobbles are never duplicated.
 
-For dynamic sources like radio stations, the eligibility threshold is 30 seconds of effective listening time. These scrobbles are never persistently queued, but are temporarily cached locally to be submitted during the first available slot (stream song change, stop, or start). Dynamic sources are a special-case eligibility path and do not use the standard *`min(duration × 0.5, 240)`* rule.
+When multiple cached scrobbles are ready, Foo Scrobbler submits them using Last.fm API 2.0 batch scrobbling where possible, while keeping the same retry, cooldown, and failure handling rules.
+
+For dynamic sources like radio stations, the eligibility threshold is 30 seconds of effective listening time. These scrobbles are never persistently queued, but are temporarily cached locally to be submitted during the first available slot (stream song change, stop, or start). Dynamic sources are a special-case eligibility path and do not use the standard *`threshold`* rule.
 
 ### Now Playing Behaviour
 
@@ -224,15 +230,19 @@ Foo Scrobbler submits validated metadata exactly as evaluated by foobar2000 Titl
 
 Foo Scrobbler supports optional submission of **MusicBrainz Track ID** with scrobbles. If the track metadata contains the tag **`musicbrainz_trackid`** (case variants such as **`MUSICBRAINZ_TRACKID`** are also accepted), its value is included in the Last.fm submission payload. It is not mandatory, does not influence scrobble eligibility, and is silently omitted when absent or empty. As with the other evaluated submission fields, the value is taken from the current track metadata at submit time and is never written back to file tags or the media library.
 
-### Text and Regex Exclusion Filters (Advanced)
+### Text, Regex, and Title Formatting Exclusion Filters (Advanced)
 
 Foo Scrobbler can exclude tracks from **Now Playing** and **scrobbling** using filters. In preferences:
 
 **Advanced → Tools → Foo Scrobbler → Scrobbling**
 - **Exclude artists (text or regex; ';' separated)**
 - **Exclude titles (text or regex; ';' separated)**
+- **Exclude albums (text or regex; ';' separated)**
+- **Exclude by Title Formatting (reject if output is non-empty)**
 
-If **either** filter matches, the track is skipped. Max patterns total per field (Artist or Title): **32**. That’s the combined count of plain substrings + regex entries in that one Advanced pref. Anything beyond **32** ;-separated entries is ignored. Also each entry is capped at **256** characters.
+If **any** artist, title, album, or Title Formatting exclusion matches, the track is skipped. Max patterns total per text field (Artist, Title, or Album): **32**. That’s the combined count of plain substrings + regex entries in that one Advanced pref. Anything beyond **32** ;-separated entries is ignored. Also each entry is capped at **256** characters.
+
+The syntax below applies to the artist, title, and album text filters. The Title Formatting exclusion uses a normal foobar2000 Title Formatting expression and rejects the track when the evaluated output is not empty.
 
 #### Syntax
 - Entries are **semicolon-separated**.
