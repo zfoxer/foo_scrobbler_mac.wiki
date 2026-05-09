@@ -305,6 +305,25 @@ Exclude titles that start with “Intro” or “Interlude”:
 ^(intro|interlude)\b
 ```
 
+#### Title Formatting exclusion examples
+
+The Title Formatting exclusion rejects the track when the expression returns any non-empty output.
+
+Exclude albums whose name ends with a parenthesized suffix, such as `Album Name (Remastered)`:
+```text
+$if($and($strcmp($right(%ALBUM%,1),')'),$strrchr(%ALBUM%,'(')),1,)
+```
+
+Exclude tracks with “demo” or “rehearsal” in the title:
+```text
+$if($or($strstr($lower(%TITLE%),demo),$strstr($lower(%TITLE%),rehearsal)),1,)
+```
+
+Exclude podcasts and audiobooks by genre:
+```text
+$if($or($stricmp(%GENRE%,podcast),$stricmp(%GENRE%,audiobook)),1,)
+```
+
 #### Need help writing a regex pattern?
 If you don’t know regex, ask any chatbot to generate a pattern.
 
