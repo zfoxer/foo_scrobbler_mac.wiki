@@ -36,24 +36,24 @@ This project targets users who prefer a predictable, inspectable scrobbling impl
 
 ## Defaults and Limits
 
-### Advanced Preferences Defaults
+### Preferences Defaults
 
 Preferences are exposed under:
 
-**Preferences → Advanced → Tools → Foo Scrobbler**
+**Preferences → Tools → Foo Scrobbler**
 
-Sections appear in this order:
-1. **Console info**
-2. **Tag formatting**
-3. **Scrobbling**
-4. **Dynamic sources**
+Tabs appear in this order:
+1. **Console**
+2. **Scrobbling**
+3. **Tags**
+4. **Exclusions**
 
 Default values:
 - **Console log level:** `Basic`
-- **Artist (Title Formatting):** `[%ARTIST%]`
-- **Album Artist (Title Formatting):** `[%ALBUM ARTIST%]`
-- **Title (Title Formatting):** `[%TITLE%]`
-- **Album (Title Formatting):** `[%ALBUM%]`
+- **Artist (Title Formatting):** `[%Artist%]`
+- **Album Artist (Title Formatting):** `[%Album Artist%]`
+- **Title (Title Formatting):** `[%Title%]`
+- **Album (Title Formatting):** `[%Album%]`
 - **Treat "Various Artists" as empty (Album Artist only):** `Off`
 - **Disable Now Playing updates:** `Off`
 - **Only scrobble from media library:** `Off`
@@ -61,6 +61,7 @@ Default values:
 - **Exclude titles (text or regex; ';' separated):** *`Empty`*
 - **Exclude albums (text or regex; ';' separated):** *`Empty`*
 - **Exclude by Title Formatting (reject if output is non-empty):** *`Empty`*
+- **TF template defaults:** Genre is `Podcast`; Media kind is `Audiobook`; Path contains `.mpc; /other/`; Comment contains `Interview`
 - **Dynamic sources:** `NP & Scrobbling`
 
 ### Cache and Drain Constants
@@ -186,9 +187,9 @@ The following fields are required:
 
 If either is missing or invalid after evaluation and validation, the track is ignored and not submitted.
 
-Core metadata is defined through **foobar2000 Title Formatting** expressions in Advanced Preferences:
+Core metadata is defined through **foobar2000 Title Formatting** expressions in the Foo Scrobbler preferences pane:
 
-**Advanced → Tools → Foo Scrobbler → Tag Formatting**
+**Preferences → Tools → Foo Scrobbler → Tags**
 
 Available fields:
 
@@ -199,10 +200,10 @@ Available fields:
 
 Default expressions:
 
-    [%ARTIST%]
-    [%ALBUM ARTIST%]
-    [%TITLE%]
-    [%ALBUM%]
+    [%Artist%]
+    [%Album Artist%]
+    [%Title%]
+    [%Album%]
 
 This allows users to:
 - read standard tags directly
@@ -213,12 +214,12 @@ This allows users to:
 
 Examples:
 
-    [%CONDUCTOR%]
-    [$if2(%ALBUM ARTIST%,%ARTIST%)]
-    [$if3(%ORIGINAL ARTIST%,%ARTIST%,%ALBUM ARTIST%)]
-    [$replace(%TITLE%,_, )]
-    [$replace($trim(%TITLE%),LIVE,Live)]
-    $if($trim($replace(%TITLE%,' (Edit)',)),$trim($replace(%TITLE%,' (Edit)',)),%TITLE%)
+    [%Conductor%]
+    [$if2(%Album Artist%,%Artist%)]
+    [$if3(%Original Artist%,%Artist%,%Album Artist%)]
+    [$replace(%Title%,_, )]
+    [$replace($trim(%Title%),LIVE,Live)]
+    $if($trim($replace(%Title%,' (Edit)',)),$trim($replace(%Title%,' (Edit)',)),%Title%)
 
 These examples show common Title Formatting uses: optional fields, fallback to alternative tags, multi-step fallback chains, simple text cleanup, basic value normalization before validation, and selective suffix removal. After evaluation, values are trimmed and validated. Empty values, placeholder text such as `unknown`, and whitespace-only results are rejected.
 
@@ -230,19 +231,19 @@ Foo Scrobbler submits validated metadata exactly as evaluated by foobar2000 Titl
 
 Foo Scrobbler supports optional submission of **MusicBrainz Track ID** with scrobbles. If the track metadata contains the tag **`musicbrainz_trackid`** (case variants such as **`MUSICBRAINZ_TRACKID`** are also accepted), its value is included in the Last.fm submission payload. It is not mandatory, does not influence scrobble eligibility, and is silently omitted when absent or empty. As with the other evaluated submission fields, the value is taken from the current track metadata at submit time and is never written back to file tags or the media library.
 
-### Text, Regex, and Title Formatting Exclusion Filters (Advanced)
+### Text, Regex, and Title Formatting Exclusion Filters
 
 Foo Scrobbler can exclude tracks from **Now Playing** and **scrobbling** using filters. In preferences:
 
-**Advanced → Tools → Foo Scrobbler → Scrobbling**
+**Preferences → Tools → Foo Scrobbler → Exclusions**
 - **Exclude artists (text or regex; ';' separated)**
 - **Exclude titles (text or regex; ';' separated)**
 - **Exclude albums (text or regex; ';' separated)**
 - **Exclude by Title Formatting (reject if output is non-empty)**
 
-If **any** artist, title, album, or Title Formatting exclusion matches, the track is skipped. Max patterns total per text field (Artist, Title, or Album): **32**. That’s the combined count of plain substrings + regex entries in that one Advanced pref. Anything beyond **32** ;-separated entries is ignored. Also each entry is capped at **256** characters.
+If **any** artist, title, album, or Title Formatting exclusion matches, the track is skipped. Max patterns total per text field (Artist, Title, or Album): **32**. That’s the combined count of plain substrings + regex entries in that one field. Anything beyond **32** ;-separated entries is ignored. Also each entry is capped at **256** characters.
 
-The syntax below applies to the artist, title, and album text filters. The Title Formatting exclusion uses a normal foobar2000 Title Formatting expression and rejects the track when the evaluated output is not empty.
+The syntax below applies to the artist, title, and album text filters. The Title Formatting exclusion uses a normal foobar2000 Title Formatting expression and rejects the track when the evaluated output is not empty. The TF Templates checkboxes append generated expressions to that same field; clearing one removes only its generated expression. Template text accepts semicolon-separated values; genre and media kind are exact case-insensitive matches, while path and comment are case-insensitive contains matches.
 
 #### Syntax
 - Entries are **semicolon-separated**.
@@ -311,17 +312,17 @@ The Title Formatting exclusion rejects the track when the expression returns any
 
 Exclude albums whose name ends with a parenthesized suffix, such as `Album Name (Remastered)`:
 ```text
-$if($and($strcmp($right(%ALBUM%,1),')'),$strrchr(%ALBUM%,'(')),1,)
+$if($and($strcmp($right(%Album%,1),')'),$strrchr(%Album%,'(')),1,)
 ```
 
 Exclude tracks with “demo” or “rehearsal” in the title:
 ```text
-$if($or($strstr($lower(%TITLE%),demo),$strstr($lower(%TITLE%),rehearsal)),1,)
+$if($or($strstr($lower(%Title%),demo),$strstr($lower(%Title%),rehearsal)),1,)
 ```
 
 Exclude podcasts and audiobooks by genre:
 ```text
-$if($or($stricmp(%GENRE%,podcast),$stricmp(%GENRE%,audiobook)),1,)
+$if($or($stricmp(%Genre%,podcast),$stricmp(%Genre%,audiobook)),1,)
 ```
 
 #### Need help writing a regex pattern?

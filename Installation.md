@@ -20,11 +20,9 @@ After foobar2000 restarts, return to the Components section. You should now see 
 
 The component preferences can be found under:
 
-**Preferences → Advanced → Tools → Foo Scrobbler**
+**Preferences → Tools → Foo Scrobbler**
 
 More detailed configuration and technical documentation are available in the main wiki pages.
-
-![foo_scrobbler_mac Preferences](screenshots/screen05.png)
 
 To verify that the component loaded correctly, open the foobar2000 console window from the menu bar: **View → Console**. The console will show that Foo Scrobbler (foo_scrobbler_mac) is loaded and will display runtime logging output while scrobbling to Last.fm.
 
