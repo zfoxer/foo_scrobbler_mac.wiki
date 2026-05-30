@@ -4,6 +4,7 @@ Foo Scrobbler can be built either from Xcode or from the command line with `xcod
 
 ## Requirements
 
+- Python 3 installed and available as `/usr/bin/python3`.
 - The foobar2000 SDK static libraries built and copied into `lib/`.
 - Your own Last.fm API key and shared secret exported in your shell environment before building.
 
