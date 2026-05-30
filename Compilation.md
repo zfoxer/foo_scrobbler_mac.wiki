@@ -21,6 +21,8 @@ export LASTFM_API_SECRET="your_shared_secret_here"
 
 For persistent local use, add those exports to your shell profile, for example `~/.zprofile` or `~/.zshrc`.
 
+Take care not to leak your Last.fm API key or shared secret accidentally on the internet, for example in public commits, logs, screenshots, or copied shell output.
+
 ## Build Static Libraries
 
 Before building Foo Scrobbler, manually build the foobar2000 SDK static libraries and copy the resulting `.a` files into `lib/`. To do so, open the related project files in Xcode and preferably build them as universal libraries.
