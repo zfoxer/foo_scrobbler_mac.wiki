@@ -3,3 +3,4 @@
 - [Home](Home)
 - [Installation](Installation)
 - [Last.fm Authentication](LFM_Auth)
+- [Compilation](Compilation)
