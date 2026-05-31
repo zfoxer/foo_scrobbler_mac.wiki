@@ -1,4 +1,3 @@
-# Compilation
 
 Foo Scrobbler can be built either from Xcode or from the command line with `xcodebuild`.
 
