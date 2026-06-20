@@ -1,4 +1,3 @@
-# Foo Scrobbler for Mac
 
 ## Installation Guide
 

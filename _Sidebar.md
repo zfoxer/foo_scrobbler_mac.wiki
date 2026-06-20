@@ -2,5 +2,5 @@
 
 - [Home](Home)
 - [Installation](Installation)
-- [Last.fm Authentication](LFM_Auth)
+- [Last.fm Authentication](Authentication)
 - [Compilation](Compilation)

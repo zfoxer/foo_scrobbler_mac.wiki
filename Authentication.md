@@ -1,4 +1,3 @@
-# Foo Scrobbler for Mac
 
 ## Last.fm Authentication Guide
 
