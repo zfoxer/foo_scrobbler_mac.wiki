@@ -1,6 +1,4 @@
 
-## Installation Guide
-
 Foo Scrobbler for Mac (foo_scrobbler_mac) is installed locally in foobar2000 for macOS by following the steps below.
 
 First, open the settings panel from the menu bar: **foobar2000 → <span style="color:red;">[1]</span> Settings → <span style="color:red;">[2]</span> Components**, or press **Command + ,**. You will see the Components section.
