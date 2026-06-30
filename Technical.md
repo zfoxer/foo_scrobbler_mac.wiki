@@ -79,6 +79,14 @@ Information moves through the component in a single, well-defined direction:
 
 Network or storage state never feeds back into playback behavior.
 
+### Metadata Pipelines
+
+How metadata is handled depends on where the track comes from. Local files and network streams are processed by two separate pipelines, each applying its own ordered sequence of reading, cleaning, and filtering before a track becomes eligible for submission. The source is determined once, at the start of playback, from the URL scheme, and is not reconsidered while the track plays.
+
+![Foo Scrobbler Metadata Pipelines](diagrams/metadata_activity.svg)
+
+The order of these stages is deliberate. Metadata is read and normalised first, exclusion rules are applied next, and only a track that passes every stage is sent as a Now Playing update or recorded as a queued scrobble. A few stages belong to a single path: combined-title splitting and the per-file opt-out tag apply only to local files, while station-branding detection and update de-duplication apply only to streams. Despite these differences, both paths converge on the same submission queue.
+
 ### Failures Stay Contained
 
 Errors are handled where they occur and do not leak into unrelated parts of the system:
