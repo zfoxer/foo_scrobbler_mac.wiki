@@ -3,4 +3,5 @@
 - [Home](Home)
 - [Installation](Installation)
 - [Last.fm Authentication](Authentication)
+- [Technical Description](Technical)
 - [Compilation](Compilation)
