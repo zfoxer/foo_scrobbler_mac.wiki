@@ -43,13 +43,14 @@ Preferences are exposed under:
 **Preferences → Tools → Foo Scrobbler**
 
 Tabs appear in this order:
-1. **Console**
+1. **General**
 2. **Scrobbling**
 3. **Tags**
 4. **Exclusions**
 
 Default values:
 - **Console log level:** `Basic`
+- **Show Last.fm in the Playback menu:** `On`
 - **Artist (Title Formatting):** `[%Artist%]`
 - **Album Artist (Title Formatting):** `[%Album Artist%]`
 - **Title (Title Formatting):** `[%Title%]`
@@ -103,6 +104,8 @@ Foo Scrobbler integrates into the foobar2000 menu under:
 **Playback → Last.fm**
 
 Menu entries are state-aware and appear only when applicable.
+
+The entire **Playback → Last.fm** submenu can be hidden by unchecking **Show Last.fm in the Playback menu** under **Preferences → Tools → Foo Scrobbler → General**. While not authenticated, the menu is always shown regardless of this setting so that authentication remains reachable — for the same reason, the checkbox is editable only while authenticated.
 
 - **Authenticate**  
   Initiates or completes the Last.fm authentication process. The command is hidden once authentication is valid.
