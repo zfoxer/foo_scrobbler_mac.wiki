@@ -72,7 +72,7 @@ Default values:
 - Drain cooldown: **360 seconds** (disabled when cache size is less than **50**)
 - Scrobble batch size: up to **50** per Last.fm `track.scrobble` request
 - Linear retry backoff with a **maximum delay of 1 hour**
-- Default daily submission budget: **2600 scrobbles**
+- Default daily submission budget: **900 scrobbles**
 
 ### Eligibility Constants
 
@@ -145,7 +145,7 @@ If the threshold is reached while submission is temporarily blocked, eligibility
 
 Scrobble submission is persistent and stateful. If a scrobble cannot be submitted immediately due to temporary conditions, it is cached locally and submitted later when conditions allow. Successfully submitted scrobbles are never duplicated.
 
-When multiple cached scrobbles are ready, Foo Scrobbler submits them using Last.fm API 2.0 batch scrobbling where possible, while keeping the same retry, cooldown, and failure handling rules.
+When multiple cached scrobbles are ready, Foo Scrobbler submits them using Last.fm API 2.0 batch scrobbling where possible, while keeping the same retry, cooldown, and failure handling rules. Tracks refused inside an accepted batch because the daily scrobble limit was reached are kept and retried according to the rules. Tracks refused for an ignored artist or title, or if a timestamp is too old or too new, are discarded.
 
 For dynamic sources like radio stations, the eligibility threshold is 30 seconds of effective listening time. These scrobbles are never persistently queued, but are temporarily cached locally to be submitted during the first available slot (stream song change, stop, or start). Dynamic sources are a special-case eligibility path and do not use the standard *`threshold`* rule.
 
