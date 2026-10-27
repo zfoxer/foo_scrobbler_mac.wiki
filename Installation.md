@@ -29,6 +29,6 @@ Finally, authenticate with your Last.fm account using the menu entry:
 
 **Playback → Last.fm → Authenticate**
 
-[Last.fm Authentication Guide](https://github.com/zfoxer/foo_scrobbler_mac/wiki/LFM_Auth).
+[Last.fm Authentication Guide](https://github.com/zfoxer/foo_scrobbler_mac/wiki/Authentication).
 
 You are now ready to start scrobbling.
