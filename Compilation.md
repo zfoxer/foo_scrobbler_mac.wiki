@@ -33,7 +33,7 @@ lib/libfoobar2000_SDK.a
 lib/libfoobar2000_SDK_helpers.a
 lib/libfoobar2000_component_client.a
 lib/libshared.a
-lib/libpfc-Mac.a
+lib/libpfc.a
 ```
 
 ## Build With Xcode

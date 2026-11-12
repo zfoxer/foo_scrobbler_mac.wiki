@@ -106,12 +106,9 @@ Foo Scrobbler integrates into the foobar2000 menu under:
 
 Menu entries are state-aware and appear only when applicable.
 
-The entire **Playback → Last.fm** submenu can be hidden by unchecking **Show Last.fm in the Playback menu** under **Preferences → Tools → Foo Scrobbler → General**. While not authenticated, the menu is always shown regardless of this setting so that authentication remains reachable — for the same reason, the checkbox is editable only while authenticated.
+The entire **Playback → Last.fm** submenu can be hidden by unchecking **Show Last.fm in the Playback menu** under **Preferences → Tools → Foo Scrobbler → General**. The submenu appears only when you’re authenticated and “Show Last.fm in the Playback menu” is checked.
 
-- **Authenticate**  
-  Initiates or completes the Last.fm authentication process. The command is hidden once authentication is valid.
-
-- **Suspend Scrobbling**  
+- **Pause Scrobbling**  
   Immediately disables all Now Playing updates and scrobble submission without clearing cached data.
 
 - **Resume Scrobbling**  

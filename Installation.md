@@ -25,9 +25,9 @@ To verify that the component loaded correctly, open the foobar2000 console windo
 
 ![foobar2000 Console Output](screenshots/screen06.png)
 
-Finally, authenticate with your Last.fm account using the menu entry:
+Finally, authenticate with your Last.fm account from Settings:
 
-**Playback → Last.fm → Authenticate**
+**Preferences → Tools → Foo Scrobbler → General**
 
 [Last.fm Authentication Guide](https://github.com/zfoxer/foo_scrobbler_mac/wiki/Authentication).
 

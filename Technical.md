@@ -131,7 +131,7 @@ When credentials are invalid, expired, or revoked:
 - No retry attempts are made using invalid credentials
 
 The component does not attempt to refresh or repair credentials automatically.  
-Recovery occurs only after the user successfully completes re-authentication via the menu.
+Recovery occurs only after the user successfully completes re-authentication via Preferences → Tools → Foo Scrobbler.
 
 ### Transport and Network Failures
 
