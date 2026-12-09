@@ -2,9 +2,9 @@
 
 ## Introduction
 
-Foo Scrobbler for Mac (foo_scrobbler_mac) is a native Last.fm scrobbling component for foobar2000 on macOS.
+Foo Scrobbler for Mac (foo_scrobbler_mac) is a native Last.fm and ListenBrainz scrobbling component for foobar2000 on macOS.
 
-It submits playback metadata from foobar2000 to your Last.fm account, including artist, track title, album, and duration. Submitted data becomes part of your Last.fm listening history, where it is used to generate long-term statistics, charts, and listening trends accessible through the Last.fm web interface.
+It submits playback metadata from foobar2000 to your Last.fm or ListenBrainz account, including artist, track title, album, and duration. Submitted data becomes part of your listening history, where it is used to generate long-term statistics, charts, and listening trends accessible through the service's web interface.
 
 The component is implemented as a proper foobar2000 component, not a wrapper or external helper process. Its design follows foobar2000’s event model, lifetime rules, and threading constraints, with explicit attention to macOS and Apple Silicon behaviour.
 
@@ -43,28 +43,28 @@ Preferences are exposed under:
 **Preferences → Tools → Foo Scrobbler**
 
 Tabs appear in this order:
-1. **General**
+1. **Services**
 2. **Scrobbling**
 3. **Tags**
 4. **Exclusions**
 
 Default values:
 - **Console log level:** `Basic`
-- **Show Last.fm in the Playback menu:** `On`
+- **Show Scrobbling in the Playback menu:** `On`
 - **Artist (Title Formatting):** `[%Artist%]`
 - **Album Artist (Title Formatting):** `[%Album Artist%]`
 - **Title (Title Formatting):** `[%Title%]`
 - **Album (Title Formatting):** `[%Album%]`
 - **MusicBrainz Track ID (Title Formatting):** `[%Musicbrainz_Trackid%]`
-- **Treat "Various Artists" as empty (Album Artist only):** `Off`
-- **Disable Now Playing updates:** `Off`
+- **Treat "Various Artists" as empty for album artist:** `Off`
+- **Disable Now Playing notifications:** `Off`
 - **Only scrobble from media library:** `Off`
 - **Exclude artists (text or regex; ';' separated):** *`Empty`*
 - **Exclude titles (text or regex; ';' separated):** *`Empty`*
 - **Exclude albums (text or regex; ';' separated):** *`Empty`*
 - **Exclude by Title Formatting (reject if output is non-empty):** *`Empty`*
 - **TF template defaults:** Genre is `Podcast`; Media kind is `Audiobook`; Path contains `.mpc; /other/`; Comment contains `Interview`
-- **Dynamic sources:** `NP & Scrobbling`
+- **Dynamic sources:** `Now Playing and scrobbling`
 
 ### Cache and Drain Constants
 
@@ -72,7 +72,8 @@ Default values:
 - Drain cooldown: **360 seconds** (disabled when cache size is less than **50**)
 - Scrobble batch size: up to **50** per Last.fm `track.scrobble` request
 - Linear retry backoff with a **maximum delay of 1 hour**
-- Default daily submission budget: **900 scrobbles**
+- Default daily submission budget: **900 scrobbles** (Last.fm only)
+- ListenBrainz: up to **50** listens per request, at least **1 second** between requests
 
 ### Eligibility Constants
 
@@ -96,23 +97,26 @@ These values are applied consistently to all tracks and are not affected by user
 
 ## Main Functionality
 
-Foo Scrobbler provides Last.fm scrobbling for foobar2000 on macOS using a strictly event-driven and state-aware design. All behaviour is derived from playback events, explicit user actions, and well-defined runtime states. There is no background polling and no autonomous activity.
+Foo Scrobbler provides Last.fm and ListenBrainz scrobbling for foobar2000 on macOS using a strictly event-driven and state-aware design. All behaviour is derived from playback events, explicit user actions, and well-defined runtime states. There is no background polling and no autonomous activity.
 
 ### Menu Commands
 
 Foo Scrobbler integrates into the foobar2000 menu under:
 
-**Playback → Last.fm**
+**Playback → Scrobbling**
 
 Menu entries are state-aware and appear only when applicable.
 
-The entire **Playback → Last.fm** submenu can be hidden by unchecking **Show Last.fm in the Playback menu** under **Preferences → Tools → Foo Scrobbler → General**. The submenu appears only when you’re authenticated and “Show Last.fm in the Playback menu” is checked.
+The entire **Playback → Scrobbling** submenu can be hidden by unchecking **Show Scrobbling in the Playback menu** under **Preferences → Tools → Foo Scrobbler → Scrobbling**. The submenu appears only when you’re authenticated with at least one service and “Show Scrobbling in the Playback menu” is checked.
 
 - **Pause Scrobbling**  
-  Immediately disables all Now Playing updates and scrobble submission without clearing cached data.
+  Immediately disables all Now Playing updates and scrobble submission to all services without clearing cached data.
 
 - **Resume Scrobbling**  
   Appears only when scrobbling is suspended. Restores normal operation and allows cached scrobbles to be submitted according to internal rules.
+
+- **Last.fm Statistics**  
+  Opens a read-only window with your Last.fm overview and top artists, albums, and tracks per period. Requests are sent only while the window is open and are cached until it closes. Disabled when Last.fm is not authenticated.
 
 Menu commands are non-blocking and never perform synchronous network operations.
 
@@ -142,13 +146,15 @@ If the threshold is reached while submission is temporarily blocked, eligibility
 
 Scrobble submission is persistent and stateful. If a scrobble cannot be submitted immediately due to temporary conditions, it is cached locally and submitted later when conditions allow. Successfully submitted scrobbles are never duplicated.
 
+Each service keeps its own cache, and its pending count is shown in the Services tab. Clearing authentication keeps the cache; authenticating a different user clears it.
+
 When multiple cached scrobbles are ready, Foo Scrobbler submits them using Last.fm API 2.0 batch scrobbling where possible, while keeping the same retry, cooldown, and failure handling rules. Tracks refused inside an accepted batch because the daily scrobble limit was reached are kept and retried according to the rules. Tracks refused for an ignored artist or title, or if a timestamp is too old or too new, are discarded.
 
 For dynamic sources like radio stations, the eligibility threshold is 30 seconds of effective listening time. These scrobbles are never persistently queued, but are temporarily cached locally to be submitted during the first available slot (stream song change, stop, or start). Dynamic sources are a special-case eligibility path and do not use the standard *`threshold`* rule.
 
 ### Now Playing Behaviour
 
-Now Playing updates are handled independently from scrobble submission.
+Now Playing updates are sent to each authenticated service and handled independently from scrobble submission.
 
 They are **best-effort and non-persistent**, and are sent only when:
 
@@ -161,12 +167,13 @@ Now Playing updates are:
 - Never cached
 - Never retried
 - Immediately suppressed on authentication failure or suspension
+- Removed when playback stops or pauses
 
 Disabling Now Playing updates does not affect scrobble eligibility or submission.
 
 ### Media Library Filtering
 
-When **Submit only tracks from Media Library** is enabled, scrobbling is restricted strictly to tracks that belong to the foobar2000 Media Library.
+When **Only scrobble from media library** is enabled, scrobbling is restricted strictly to tracks that belong to the foobar2000 Media Library.
 
 Tracks outside the Media Library:
 - Do not generate Now Playing updates

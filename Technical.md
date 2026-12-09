@@ -22,6 +22,8 @@ The component uses a bounded and predictable threading model.
 - No unbounded thread creation
 - No busy-waiting or polling loops
 
+Each service uses at most one worker thread; the statistics window uses one more, joined at shutdown.
+
 Background work is scheduled only in response to explicit events. When idle, the component consumes no CPU time.
 
 ### Network Restraint
@@ -60,7 +62,7 @@ Different aspects of scrobbling are handled independently:
 
 - Playback is observed and tracked without affecting audio output
 - User commands and preferences control behavior explicitly
-- Communication with Last.fm is isolated from playback logic
+- Communication with Last.fm and ListenBrainz is isolated from playback logic
 - Pending scrobbles are stored safely until submission succeeds
 - Background work and retries are handled in a controlled way
 
@@ -73,8 +75,8 @@ Because each part has a single responsibility, changes or failures in one area d
 Information moves through the component in a single, well-defined direction:
 
 1. Playback events update internal tracking state
-2. Tracks that become eligible are recorded as submission entries
-3. These entries are submitted to Last.fm
+2. Tracks that become eligible are recorded as submission entries in each authenticated service's queue
+3. These entries are submitted to each service
 4. Local storage is updated when pending scrobbles are cached and again after successful submission to remove or reconcile stored entries
 
 Network or storage state never feeds back into playback behavior.
@@ -94,6 +96,7 @@ Errors are handled where they occur and do not leak into unrelated parts of the 
 - Network issues do not interrupt playback tracking
 - Authentication problems do not damage cached data
 - Storage issues do not block playback or menu interaction
+- Failures of one service do not affect the other
 
 Each part can pause, fail, or recover independently without forcing a full reset or requiring user intervention.
 
@@ -125,13 +128,13 @@ Authentication errors are treated as a hard stop.
 
 When credentials are invalid, expired, or revoked:
 
-- All scrobble submission halts immediately
+- All scrobble submission to that service halts immediately
 - Cached scrobbles are preserved without modification
 - Now Playing updates are suppressed entirely
 - No retry attempts are made using invalid credentials
 
 The component does not attempt to refresh or repair credentials automatically.  
-Recovery occurs only after the user successfully completes re-authentication via Preferences → Tools → Foo Scrobbler.
+Recovery occurs only after the user successfully completes re-authentication via Preferences → Tools → Foo Scrobbler → Services. ListenBrainz **401** responses are handled the same way.
 
 ### Transport and Network Failures
 
@@ -143,16 +146,19 @@ Transient network failures such as connection errors, timeouts, or unreachable h
 
 Playback tracking continues uninterrupted while network activity is paused. 
 
-If Last.fm returns **error 29** (rate limit exceeded), Foo Scrobbler enters a **queue cooldown** state. During this period, cached scrobbles are retained but submission is temporarily throttled to reduce repeated failures and avoid aggressive retry behaviour. Once the cooldown window expires, submission may resume on the next eligible drain opportunity.
+If Last.fm returns **error 29** (rate limit exceeded), Foo Scrobbler enters a **queue cooldown** state. During this period, cached scrobbles are retained but submission is temporarily throttled to reduce repeated failures and avoid aggressive retry behaviour. Once the cooldown window expires, submission may resume on the next eligible drain opportunity. ListenBrainz **429** responses are handled the same way.
+
+Last.fm errors **8**, **10**, **11**, **16**, **26**, and **33** are treated as temporary, and cached scrobbles are kept. For **10** and **26** (API key rejected), the Services tab shows it.
 
 This behaviour affects only outbound submission. It does not interrupt playback observation, eligibility tracking, or local cache preservation.
 
 ### Unclassified API responses (bounded retry, then discard)
 
 - Some Last.fm responses contain valid JSON and an API error code that is not mapped to a specific handling category (anything other than the known handled cases like invalid session and selected temporary conditions); these are treated as “unclassified” results (internally treated as `OTHER_ERROR`).
+- For ListenBrainz, any **4xx** response other than **401** and **429** is unclassified; **5xx** responses are temporary.
 - For cached scrobbles, retries follow the normal backoff policy, but are bounded by a small fixed ceiling:
   - The queue entry is discarded after 5 consecutive unclassified responses for that same scrobble.
-  - This prevents endless retry loops when Last.fm repeatedly returns the same unclassified response, or when API changes / undocumented conditions are encountered.
+  - This prevents endless retry loops when Last.fm or ListenBrainz repeatedly returns the same unclassified response, or when API changes / undocumented conditions are encountered.
 - If a later attempt returns a temporary or transport-level failure, the “unclassified” streak is reset (so transient network issues do not push an entry toward discard).
 - Applies to persistently queued scrobbles only; Now Playing remains best-effort and non-persistent.
 - Logs indicate discard after repeated unclassified responses, including the counter.
@@ -164,7 +170,7 @@ Retries are bounded, state-driven, and rate-aware.
 - Retry attempts use linear backoff with an upper time cap
 - Only one submission attempt is active at a time
 - Failures immediately pause further drain activity
-- Retries are additionally bounded when Last.fm repeatedly returns unclassified API responses for a specific queued scrobble.
+- Retries are additionally bounded when Last.fm or ListenBrainz repeatedly returns unclassified API responses for a specific queued scrobble.
 
 There are no aggressive retry loops, retry storms, or parallel submission attempts.
 

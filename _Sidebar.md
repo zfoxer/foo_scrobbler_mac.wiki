@@ -2,6 +2,6 @@
 
 - [Home](Home)
 - [Installation](Installation)
-- [Last.fm Authentication](Authentication)
+- [Authentication](Authentication)
 - [Technical Description](Technical)
 - [Compilation](Compilation)

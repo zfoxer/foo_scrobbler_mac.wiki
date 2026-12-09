@@ -1,7 +1,7 @@
 ---
 
 **Foo Scrobbler for Mac (foo_scrobbler_mac)**  
-Native Last.fm scrobbler for foobar2000 on macOS  
+Native Last.fm & ListenBrainz scrobbler for foobar2000 on macOS  
 
 - Source: https://github.com/zfoxer/foo_scrobbler_mac  
 - License: MIT License  

@@ -5,9 +5,9 @@ First, open the settings panel from the menu bar: **foobar2000 → <span style="
 
 ![foobar2000 Components Pane](screenshots/screen01.png)
 
-Next, click the plus <span style="color:red;">[3]</span> button (+) in the upper-right corner to open the file selection dialog. Locate the unzipped component package (for example from **foo_scrobbler_mac-1.0.5-bin.zip**) inside your **Downloads** folder or the directory where you extracted it.
+Next, click the plus <span style="color:red;">[3]</span> button (+) in the upper-right corner to open the file selection dialog. Locate the unzipped component package (for example from **foo_scrobbler_mac-x.y.z-bin.zip**) inside your **Downloads** folder or the directory where you extracted it.
 
-Select the file named **foo_scrobbler_mac.fb2k-component** located inside the **foo_scrobbler_mac-1.0.5-bin** folder.
+Select the file named **foo_scrobbler_mac.fb2k-component** located inside the **foo_scrobbler_mac-x.y.z-bin** folder.
 
 After clicking **Open**, a confirmation dialog will appear asking to restart foobar2000. Click <span style="color:red;">[4]</span> **OK**.
 
@@ -21,14 +21,14 @@ The component preferences can be found under:
 
 More detailed configuration and technical documentation are available in the main wiki pages.
 
-To verify that the component loaded correctly, open the foobar2000 console window from the menu bar: **View → Console**. The console will show that Foo Scrobbler (foo_scrobbler_mac) is loaded and will display runtime logging output while scrobbling to Last.fm.
+To verify that the component loaded correctly, open the foobar2000 console window from the menu bar: **View → Console**. The console will show that Foo Scrobbler (foo_scrobbler_mac) is loaded and will display runtime logging output while scrobbling to Last.fm and ListenBrainz.
 
 ![foobar2000 Console Output](screenshots/screen06.png)
 
-Finally, authenticate with your Last.fm account from Settings:
+Finally, authenticate with your Last.fm or ListenBrainz account from Settings:
 
-**Preferences → Tools → Foo Scrobbler → General**
+**Preferences → Tools → Foo Scrobbler → Services**
 
-[Last.fm Authentication Guide](https://github.com/zfoxer/foo_scrobbler_mac/wiki/Authentication).
+[Authentication Guide](https://github.com/zfoxer/foo_scrobbler_mac/wiki/Authentication).
 
 You are now ready to start scrobbling.

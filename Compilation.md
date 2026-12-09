@@ -20,6 +20,8 @@ export LASTFM_API_SECRET="your_shared_secret_here"
 
 For persistent local use, add those exports to your shell profile, for example `~/.zprofile` or `~/.zshrc`.
 
+ListenBrainz needs no API key. With your own Last.fm API key, **Last.fm Statistics** may need Last.fm Pro on the account that owns the key (error 33).
+
 Take care not to leak your Last.fm API key or shared secret accidentally on the internet, for example in public commits, logs, screenshots, or copied shell output.
 
 ## Build Static Libraries
