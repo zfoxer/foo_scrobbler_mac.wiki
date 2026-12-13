@@ -168,11 +168,11 @@ This behaviour affects only outbound submission. It does not interrupt playback 
 Retries are bounded, state-driven, and rate-aware.
 
 - Retry attempts use linear backoff with an upper time cap
-- Only one submission attempt is active at a time
-- Failures immediately pause further drain activity
+- Only one submission attempt per service is active at a time
+- Failures immediately pause further drain activity for that service
 - Retries are additionally bounded when Last.fm or ListenBrainz repeatedly returns unclassified API responses for a specific queued scrobble.
 
-There are no aggressive retry loops, retry storms, or parallel submission attempts.
+There are no aggressive retry loops, retry storms, or parallel submission attempts to the same service.
 
 ### Recovery Conditions
 
